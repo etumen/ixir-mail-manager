@@ -1,0 +1,26 @@
+# Installation
+
+Ixir Mail Manager runs on Linux amd64 or arm64. It accesses Mailcow and Cloudflare through HTTPS APIs and maintains its own SQLite database. It needs outgoing connectivity to the Mailcow HTTPS endpoint, Cloudflare API, DNS resolver, and configured SMTP submission port. No Mailcow filesystem or Docker socket access is required.
+
+## Linux binary with systemd
+
+1. Download the binary archive for the VM architecture and `SHA256SUMS` from GitHub Releases. Verify the downloaded archive with `sha256sum --ignore-missing -c SHA256SUMS`. Extract the archive and install the executable as `/usr/local/bin/ixir-mail-manager`, mode 0755.
+2. Create `/etc/ixir-mail-manager` with mode 0700 and owner root. Create a mode-0600 file named `admin-password` with a unique password of at least 16 bytes. Create its separate encryption key using `sudo sh -c 'umask 077; openssl rand -base64 32 > /etc/ixir-mail-manager/encryption-key'`. Retain the key securely alongside your recovery materials. The database cannot decrypt stored settings without it.
+3. Create `/etc/ixir-mail-manager/environment` with `IXIR_ADMIN_USER=admin` and `IXIR_ALLOW_WRITES=0`. Adjust the administrator name as needed. Install [the systemd unit](../deploy/ixir-mail-manager.service) into `/etc/systemd/system`, then run `sudo systemctl daemon-reload` and `sudo systemctl enable --now ixir-mail-manager`.
+4. Configure HTTPS on a reverse proxy using [the nginx example](../deploy/nginx.conf). For the intended hostname, use `mailmanager.example.org` and its own valid certificate. Route only that virtual host to the app on `127.0.0.1:8080`. Preserve the public Host header. If port 8080 is occupied, change the service listener and proxy target together. `GET /healthz` checks the local database.
+5. Sign in and configure your Mailcow HTTPS origin, SMTP/MX hostname and provider tokens in Settings. Begin with a Mailcow read-only API key and a Cloudflare token with Zone Read plus DNS Read, both limited to the required deployments or zones. Configure Mailcow's source IP restrictions for the app host. Use Zone Read and DNS Write for DNS updates, and a Mailcow read/write key for provisioning. Enable `IXIR_ALLOW_WRITES=1` and restart only after approving changes for that environment.
+
+The administrator cookie is Secure, HttpOnly and SameSite Strict by default. For local testing over plain HTTP, set `IXIR_LOCAL_HTTP=1` with an explicit loopback `IXIR_LISTEN`. Configuration, audit history and sessions use SQLite. Provider API keys are encrypted with AES-256-GCM using a runtime key. SMTP test and mailbox passwords are passed to the relevant service and are excluded from persistent storage and audit entries. Sessions require reauthentication after application restart. Store the database and encryption key separately with restricted access. For a consistent filesystem copy of SQLite, stop the application before taking the copy or use SQLite's online backup mechanism.
+
+## Docker
+
+Build for your architecture using `docker buildx build --platform linux/amd64 --load -t ixir-mail-manager:v0.9.1 .`, or select `linux/arm64`. Mount a persistent directory writable by UID 65532 at `/data`, and mount administrator and encryption credentials read-only with permissions allowing that UID to read them. Set `IXIR_ADMIN_PASSWORD_FILE` and `IXIR_ENCRYPTION_KEY_FILE` to those container paths. Publish port 8080 on loopback, for example `-p 127.0.0.1:8080:8080`, and terminate HTTPS at the reverse proxy. The runtime image contains the binary and CA certificates.
+
+## First-use walkthrough
+
+1. With an approved write-enabled environment, add `example.org` under Domains. Verify the Mailcow mailbox limit and quotas. Domain creation requests a 2048-bit DKIM key and leaves the SOGo restart flag off. For an existing domain with a missing key, use the separate DKIM form.
+2. Preview the four DNS record classes. Review the selected zone, MX value, SPF sender policy, DKIM selector and DMARC policy. A matching record is left in place. A single conflicting record can be replaced after approval. Multiple candidate records or a CNAME block the operation. If other providers send for the domain, review SPF before approving the suggested `v=spf1 mx -all`. DNS propagation takes place after Cloudflare accepts the change. Verify public lookups in Overview.
+3. Create `noreply@example.org` under Mailboxes or use the existing account after verifying its settings. Keep the mailbox active and ensure the Mailcow `app_passwds` ACL and SMTP access are enabled for the mailbox. Use SMTP Management to create a dedicated SMTP-only app password.
+4. Run a TLS check and submit one test message to an approved recipient. Configure the application's secret store with SMTP host `mail.example.org`, port `587`, STARTTLS required, username/from address `noreply@example.org`, and the dedicated password. Port 465 is available for implicit TLS. Verify mailbox delivery separately from SMTP acceptance.
+
+Validate the installed Mailcow API contract at its `/api` documentation before production use. Forwarding in this release uses aliases and comma-separated destination addresses. Queue, spam and quarantine screens provide monitoring and never release or remove messages. A recorded failure after a remote timeout means the outcome needs to be checked in the provider before retrying.

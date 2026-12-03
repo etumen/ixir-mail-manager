@@ -1,0 +1,94 @@
+{{define "content"}}
+<div class="content" data-page="{{.Section}}">
+ <div class="page-heading">
+  <div><h1>{{t .Lang .Title}}</h1>{{if and (eq .Section "overview") .Config.MailURL}}<p class="host">{{.Config.MailURL}}</p>{{end}}</div>
+  {{if eq .Section "overview"}}<a class="secondary" href="/">{{t .Lang "refresh"}} <span aria-hidden="true">↻</span></a>{{end}}
+ </div>
+ {{if .Message}}<p class="notice {{if .Error}}danger{{end}}" role="{{if .Error}}alert{{else}}status{{end}}">{{t .Lang .Message}}{{if and .Domain (eq .Section "smtp")}} <strong>{{.Domain}}</strong>{{end}}</p>{{end}}
+ {{if .Target}}<a class="secondary" href="{{.Target}}">{{t .Lang "continue"}}</a>{{end}}
+ {{if .Stats}}
+ <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+  {{range .Stats}}
+  <article class="metric panel">
+   <div class="metric-heading"><h2>{{t $.Lang .Label}}</h2><span aria-hidden="true" class="metric-icon">{{if eq .Icon "globe"}}◎{{else if eq .Icon "mail"}}✉︎{{else if eq .Icon "layers"}}▤{{else if eq .Icon "cpu"}}◈{{else if eq .Icon "memory"}}▥{{else}}◉{{end}}</span></div>
+   <strong>{{.Value}}</strong><p>{{t $.Lang .Detail}}</p>
+  </article>
+  {{end}}
+ </section>
+ {{end}}
+ {{if and (eq .Section "overview") (not .Target)}}
+ <section class="panel checks">
+  <form method="get" action="/" hx-get="/" hx-target="#content">
+   <label class="field">{{t .Lang "dns_health"}}<input name="domain" value="{{.Domain}}" placeholder="example.org" required></label>
+   <button type="submit" class="secondary">{{t .Lang "check"}}</button>
+  </form>
+  <a class="secondary" href="/smtp">{{t .Lang "smtp_tls"}} ↑</a>
+ </section>
+ {{end}}
+ {{if and (eq .Section "smtp") (not .Target)}}
+ <form method="get" action="/smtp" class="panel lookup" hx-get="/smtp" hx-target="#content">
+  <label class="field">{{t .Lang "lookup_mailbox"}}<input name="mailbox" type="email" placeholder="user@example.org" required></label>
+  <button type="submit" class="secondary">{{t .Lang "check"}}</button>
+ </form>
+ {{end}}
+ {{if and .Tables (or (eq .Section "domains") (eq .Section "accounts") (eq .Section "monitor"))}}
+ <form method="get" class="filter" hx-get="{{.Path}}" hx-target="#content">
+  <label class="sr-only" for="q">{{t .Lang "filter"}}</label><input type="search" id="q" name="q" value="{{.Filter}}" placeholder="{{t .Lang "filter_hint"}}">
+  <button type="submit" class="secondary">{{t .Lang "filter"}}</button>
+ </form>
+ {{end}}
+ {{if .Changes}}
+ <section class="panel">
+  <header class="panel-heading"><h2>{{.Domain}}</h2><small>Cloudflare · {{.DNSZone}}</small></header>
+  <div class="table-scroll"><table>
+   <thead><tr><th scope="col">{{t .Lang "record_type"}}</th><th scope="col">{{t .Lang "name"}}</th><th scope="col">{{t .Lang "before"}}</th><th scope="col">{{t .Lang "after"}}</th></tr></thead>
+   <tbody>{{range .Changes}}<tr><td>{{.After.Type}}</td><td>{{.After.Name}}</td><td class="dns-value">{{with .Before}}{{if eq .Type "MX"}}{{.Priority}} · {{end}}{{.Content}}{{else}}—{{end}}</td><td class="dns-value">{{if eq .After.Type "MX"}}{{.After.Priority}} · {{end}}{{.After.Content}}</td></tr>{{end}}</tbody>
+  </table></div>
+  {{if .PlanID}}<form class="panel-body flex flex-wrap items-center gap-3" method="post" action="/action">
+   <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="operation" value="dns-apply"><input type="hidden" name="plan" value="{{.PlanID}}">
+   <button type="submit" class="primary">{{t .Lang "apply"}}</button><small>{{t .Lang "dns_expiration"}}</small>
+  </form>{{end}}
+ </section>
+ {{end}}
+ {{range .Tables}}
+ <section class="panel">
+  <header class="panel-heading"><h2>{{t $.Lang .Title}}</h2></header>
+  {{if .Error}}<p class="panel-body subtle">{{t $.Lang .Error}}</p>
+  {{else if not .Rows}}<p class="panel-body subtle">{{t $.Lang "empty"}}</p>
+  {{else}}
+  <div class="table-scroll"><table>
+   {{$links := .Links}}
+   <thead><tr>{{range .Columns}}<th scope="col">{{t $.Lang .}}</th>{{end}}{{if $links}}<th scope="col"><span class="sr-only">{{t $.Lang "edit"}}</span></th>{{end}}</tr></thead>
+   <tbody>{{range $i,$row := .Rows}}<tr>{{range $row}}<td>{{.}}</td>{{end}}{{if $links}}<td class="row-action">{{with index $links $i}}<a href="{{.}}">{{t $.Lang "edit"}}</a>{{end}}</td>{{end}}</tr>{{end}}</tbody>
+  </table></div>
+  {{end}}
+ </section>
+ {{end}}
+ {{if .Forms}}
+ <div id="forms" class="forms">
+ {{range .Forms}}
+ <section class="panel">
+  <header class="panel-heading"><h2>{{t $.Lang .Title}}</h2></header>
+  <form method="post" action="/action" class="panel-body" {{if or (eq .Action "dns-preview") (eq .Action "smtp-check")}}hx-post="/action" hx-target="#content"{{end}}>
+   <input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="operation" value="{{.Action}}">
+   <fieldset {{if and .Mutates (not $.ReadWrite)}}disabled{{end}} class="form-grid">
+   {{range .Fields}}
+    {{if eq .Type "hidden"}}<input type="hidden" name="{{.Name}}" value="{{.Value}}">
+    {{else if eq .Type "checkbox"}}<label class="check-field"><input type="checkbox" name="{{.Name}}"> {{t $.Lang .Label}}</label>
+    {{else}}
+     <label class="field">{{t $.Lang .Label}}
+      {{if eq .Type "select"}}{{$value := .Value}}<select name="{{.Name}}">{{range .Options}}<option value="{{.Value}}" {{if eq .Value $value}}selected{{end}}>{{t $.Lang .Label}}</option>{{end}}</select>
+      {{else if eq .Type "fixed"}}<input name="{{.Name}}" value="{{.Value}}" readonly>
+      {{else}}<input type="{{.Type}}" name="{{.Name}}" value="{{.Value}}" {{if .Required}}required{{end}} {{if eq .Type "password"}}autocomplete="new-password" maxlength="1024"{{end}} {{if eq .Type "number"}}min="0"{{end}}>{{end}}
+     </label>
+    {{end}}
+   {{end}}
+   <div class="form-actions"><button type="submit" class="primary">{{t $.Lang .Button}}</button>{{if and .Mutates (not $.ReadWrite)}}<small>{{t $.Lang "readonly"}}</small>{{end}}</div>
+   </fieldset>
+  </form>
+ </section>
+ {{end}}
+ </div>
+ {{end}}
+</div>
+{{end}}

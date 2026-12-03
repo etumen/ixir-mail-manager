@@ -1,0 +1,9 @@
+{
+  "name": "ixir-mail-manager-assets",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "htmx.org": "4.0.2",
+    "tailwindcss": "4.3.5"
+  }
+}

@@ -1,0 +1,61 @@
+{{define "head"}}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="htmx-config" content='{"history":false,"includeIndicatorStyles":false}'>
+<meta name="color-scheme" content="{{.Theme}}">
+<title>{{t .Lang .Title}} · Ixir Mail Manager</title>
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/htmx.min.js" defer></script>
+{{end}}
+
+{{define "layout"}}
+<!doctype html>
+<html lang="{{.Lang}}" data-theme="{{.Theme}}">
+<head>{{template "head" .}}</head>
+<body>
+<div class="shell">
+ <aside class="sidebar">
+  <a class="brand" href="/" aria-label="Ixir Mail Manager"><span class="brand-mark" aria-hidden="true">✦</span><span><strong>Ixir</strong><small>Mail Manager</small></span></a>
+  <nav aria-label="{{t .Lang "navigation"}}" class="nav">
+   <a href="/" data-section="overview" {{if eq .Section "overview"}}aria-current="page"{{end}}><span aria-hidden="true">◫</span>{{t .Lang "overview"}}</a>
+   <a href="/domains" data-section="domains" {{if eq .Section "domains"}}aria-current="page"{{end}}><span aria-hidden="true">◎</span>{{t .Lang "domains"}}</a>
+   <a href="/accounts" data-section="accounts" {{if eq .Section "accounts"}}aria-current="page"{{end}}><span aria-hidden="true">✉︎</span>{{t .Lang "accounts"}}</a>
+   <a href="/smtp" data-section="smtp" {{if eq .Section "smtp"}}aria-current="page"{{end}}><span aria-hidden="true">↑</span>{{t .Lang "smtp"}}</a>
+   <a href="/monitor" data-section="monitor" {{if eq .Section "monitor"}}aria-current="page"{{end}}><span aria-hidden="true">◈</span>{{t .Lang "monitor"}}</a>
+   <a href="/settings" data-section="settings" {{if eq .Section "settings"}}aria-current="page"{{end}}><span aria-hidden="true">⚙︎</span>{{t .Lang "settings"}}</a>
+  </nav>
+  <footer class="sidebar-footer"><a href="https://github.com/etumen/ixir-mail-manager">{{t .Lang "source"}}</a><span>{{version}}</span></footer>
+ </aside>
+ <div class="workspace">
+  <header class="topbar">
+   <a href="/" class="top-home">Ixir Mail Manager</a>
+   <div class="flex items-center gap-3">
+    <span class="access {{if .ReadWrite}}enabled{{end}}">{{if .ReadWrite}}{{t .Lang "writes"}}{{else}}{{t .Lang "readonly"}}{{end}}</span>
+    <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button type="submit" class="logout" title="{{t .Lang "logout"}}"><span class="avatar" aria-hidden="true">●</span><span class="user">{{.User}}</span><span aria-hidden="true">→</span><span class="sr-only">{{t .Lang "logout"}}</span></button></form>
+   </div>
+  </header>
+  <main id="content">{{template "content" .}}</main>
+ </div>
+</div>
+</body>
+</html>
+{{end}}
+
+{{define "login"}}
+<!doctype html>
+<html lang="{{.Lang}}" data-theme="{{.Theme}}">
+<head>{{template "head" .}}</head>
+<body class="login">
+ <main class="login-panel panel">
+  <div class="brand"><span class="brand-mark" aria-hidden="true">✦</span><span><strong>Ixir</strong><small>Mail Manager</small></span></div>
+  <h1>{{t .Lang "signin"}}</h1>
+  {{if .Message}}<p role="alert" class="notice danger">{{t .Lang .Message}}</p>{{end}}
+  <form method="post" action="/login" class="space-y-4">
+   <label class="field">{{t .Lang "username"}}<input name="username" autocomplete="username" required autofocus></label>
+   <label class="field">{{t .Lang "password"}}<input type="password" name="password" autocomplete="current-password" required></label>
+   <button class="primary w-full" type="submit">{{t .Lang "signin"}}</button>
+  </form>
+ </main>
+</body>
+</html>
+{{end}}

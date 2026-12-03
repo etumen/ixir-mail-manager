@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  GOTOOLCHAIN: local
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Verify modules and test
+        run: |
+          go mod verify
+          test -z "$(gofmt -l .)"
+          make test
+          go test -race ./...
+      - name: Scan Go dependencies
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
+          CGO_ENABLED=0 "$(go env GOPATH)/bin/govulncheck" ./...
+      - name: Scan pinned browser assets
+        working-directory: web
+        run: |
+          npm ci --ignore-scripts --no-audit
+          cmp static/htmx.min.js node_modules/htmx.org/dist/htmx.min.js
+          npm audit --omit=dev
+      - name: Build and start the Docker image
+        run: |
+          image="ixir-mail-manager:ci"
+          docker build --platform linux/amd64 --tag "$image" .
+          expected="$(awk '/^VERSION := / {print $3}' Makefile)"
+          test "$(docker run --rm "$image" -version)" = "$expected"
+          export IXIR_ADMIN_PASSWORD="$(openssl rand -hex 32)"
+          export IXIR_ENCRYPTION_KEY="$(openssl rand -base64 32)"
+          container="$(docker run --detach --publish 127.0.0.1::8080 \
+            --env IXIR_ADMIN_PASSWORD --env IXIR_ENCRYPTION_KEY "$image")"
+          trap 'docker rm --force --volumes "$container" >/dev/null' EXIT
+          endpoint="http://$(docker port "$container" 8080/tcp)"
+          test "$(curl --fail --silent --show-error --retry 8 --retry-connrefused --retry-delay 1 "$endpoint/healthz")" = ok
+          curl --fail --silent --show-error --output /dev/null "$endpoint/static/htmx.min.js"
+      - name: Package verified release assets
+        run: |
+          make release
+          version="$(./dist/ixir-mail-manager-linux-amd64 -version)"
+          test "$version" = "$(awk '/^VERSION := / {print $3}' Makefile)"
+          git archive --format=tar.gz --prefix="ixir-mail-manager-$version/" \
+            --output="dist/ixir-mail-manager-$version-source.tar.gz" HEAD
+          (
+            cd dist
+            sha256sum "ixir-mail-manager-$version-source.tar.gz" >> SHA256SUMS
+            sha256sum -c SHA256SUMS
+          )
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ixir-mail-manager-release
+          path: |
+            dist/*.tar.gz
+            dist/SHA256SUMS
+          if-no-files-found: error
