@@ -317,7 +317,15 @@ func cell(value any) string {
 	}
 }
 
+type fieldValidationError string
+
+func (e fieldValidationError) Error() string { return string(e) }
+
 func friendly(err error) string {
+	var fieldErr fieldValidationError
+	if errors.As(err, &fieldErr) {
+		return string(fieldErr)
+	}
 	switch {
 	case errors.Is(err, errBusy):
 		return "busy"

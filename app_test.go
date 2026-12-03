@@ -213,6 +213,32 @@ func TestManagementWorkflow(t *testing.T) {
 	}
 	mustContain(t, string(f.written("/api/v1/add/domain")[0]), `"restart_sogo":0`)
 	account := url.Values{"address": {"noreply@" + exampleDomain}, "active": {"1"}, "name": {"Sender"}, "password": {testMailboxPass}, "quota": {"128"}}
+	for _, invalid := range []struct{ field, value, message string }{
+		{"address", "invalid", "Invalid email address"},
+		{"name", "", "Name must contain"},
+		{"quota", "-1", "Kota (MiB)"},
+		{"active", "3", "Invalid status"},
+		{"password", "1234567", "Password must contain at least 8 characters"},
+	} {
+		values := url.Values{}
+		for k, v := range account {
+			values[k] = append([]string(nil), v...)
+		}
+		values.Set(invalid.field, invalid.value)
+		res := submit("mailbox-add", values, false)
+		if res.Code != 422 {
+			t.Fatalf("%s returned %d", invalid.field, res.Code)
+		}
+		mustContain(t, res.Body.String(), invalid.message)
+		mustContain(t, res.Body.String(), `minlength="8"`)
+		if strings.Contains(res.Body.String(), testMailboxPass) || strings.Contains(res.Body.String(), "1234567") && invalid.field == "password" {
+			t.Fatal("password leaked")
+		}
+	}
+	if len(f.written("/api/v1/add/mailbox")) != 0 {
+		t.Fatal("invalid mailbox reached provider")
+	}
+	account.Set("password", "Ab1!cd23")
 	if res := submit("mailbox-add", account, false); res.Code != 303 {
 		t.Fatalf("mailbox creation returned %d", res.Code)
 	}
@@ -224,7 +250,7 @@ func TestManagementWorkflow(t *testing.T) {
 	if strings.Contains(string(f.written("/api/v1/edit/mailbox")[0]), "password") {
 		t.Fatal("mailbox edit reset omitted password")
 	}
-	account.Set("password", testMailboxPass)
+	account.Set("password", "Ab1!cd23")
 	if res := submit("app-password", account, false); res.Code != 303 {
 		t.Fatalf("app password returned %d", res.Code)
 	}
@@ -235,6 +261,7 @@ func TestManagementWorkflow(t *testing.T) {
 			t.Fatalf("%s returned %d", action, res.Code)
 		}
 	}
+	account.Set("password", testMailboxPass)
 	f.mu.Lock()
 	f.denyMailbox = true
 	f.mu.Unlock()

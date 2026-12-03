@@ -14,7 +14,7 @@ The administrator cookie is Secure, HttpOnly and SameSite Strict by default. For
 
 ## Docker
 
-Build for your architecture using `docker buildx build --platform linux/amd64 --load -t ixir-mail-manager:v0.9.2 .`, or select `linux/arm64`. Mount a persistent directory writable by UID 65532 at `/data`, and mount administrator and encryption credentials read-only with permissions allowing that UID to read them. Set `IXIR_ADMIN_PASSWORD_FILE` and `IXIR_ENCRYPTION_KEY_FILE` to those container paths. Publish port 8080 on loopback, for example `-p 127.0.0.1:8080:8080`, and terminate HTTPS at the reverse proxy. The runtime image contains the binary and CA certificates.
+Build for your architecture using `docker buildx build --platform linux/amd64 --load -t ixir-mail-manager:v0.9.3 .`, or select `linux/arm64`. Mount a persistent directory writable by UID 65532 at `/data`, and mount administrator and encryption credentials read-only with permissions allowing that UID to read them. Set `IXIR_ADMIN_PASSWORD_FILE` and `IXIR_ENCRYPTION_KEY_FILE` to those container paths. Publish port 8080 on loopback, for example `-p 127.0.0.1:8080:8080`, and terminate HTTPS at the reverse proxy. The runtime image contains the binary and CA certificates.
 
 ## First-use walkthrough
 

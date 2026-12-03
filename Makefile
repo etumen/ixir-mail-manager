@@ -1,6 +1,6 @@
 GO ?= go
 TAILWIND ?= tailwindcss
-VERSION := v0.9.2
+VERSION := v0.9.3
 
 .PHONY: assets test release
 

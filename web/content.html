@@ -81,6 +81,7 @@
  {{if .Forms}}
  <div id="forms" class="forms">
  {{range .Forms}}
+ {{$operation := .Action}}
  <section class="panel">
   <header class="panel-heading"><h2>{{t $.Lang .Title}}</h2></header>
   <form method="post" action="/action" class="panel-body" {{if or (eq .Action "dns-preview") (eq .Action "smtp-check")}}hx-post="/action" hx-target="#content"{{end}}>
@@ -93,7 +94,7 @@
      <label class="field">{{t $.Lang .Label}}
       {{if eq .Type "select"}}{{$value := .Value}}<select name="{{.Name}}">{{range .Options}}<option value="{{.Value}}" {{if eq .Value $value}}selected{{end}}>{{t $.Lang .Label}}</option>{{end}}</select>
       {{else if eq .Type "fixed"}}<input name="{{.Name}}" value="{{.Value}}" readonly>
-      {{else}}<input type="{{.Type}}" name="{{.Name}}" value="{{.Value}}" {{if .Required}}required{{end}} {{if eq .Type "password"}}autocomplete="new-password" maxlength="1024"{{end}} {{if eq .Type "number"}}min="0"{{end}}>{{end}}
+      {{else}}<input type="{{.Type}}" name="{{.Name}}" value="{{.Value}}" {{if .Required}}required{{end}} {{if eq .Type "password"}}autocomplete="new-password" maxlength="1024" {{if and (eq .Name "password") (or (eq $operation "mailbox-add") (eq $operation "mailbox-edit") (eq $operation "app-password"))}}minlength="8"{{end}}{{end}} {{if eq .Type "number"}}min="0"{{end}}>{{if and (eq .Name "password") (or (eq $operation "mailbox-add") (eq $operation "mailbox-edit") (eq $operation "app-password"))}}<small>{{t $.Lang "mail_password_hint"}}</small>{{end}}{{end}}
      </label>
     {{end}}
    {{end}}

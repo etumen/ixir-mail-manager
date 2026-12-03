@@ -4,7 +4,9 @@ A standalone Mailcow and Cloudflare management console with Turkish and English 
 
 [English installation](docs/install.en.md) · [Türkçe kurulum](docs/kurulum.tr.md) · [Third-party software](THIRD_PARTY.md)
 
-## v0.9.2
+## v0.9.3
+
+- Mailbox and SMTP application passwords accept eight or more characters, subject to the Mailcow password policy. Validation errors identify the field and retain non-secret form values.
 
 - Administrator passwords accept at least eight characters and can be changed in Settings, with current-password verification and session revocation.
 
