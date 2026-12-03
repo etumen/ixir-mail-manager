@@ -78,6 +78,29 @@
   </form>
  </section>
  {{end}}
+ {{if and (eq .Section "settings") .MailboxTemplates}}
+ <section id="mailbox-templates" class="panel">
+  <header class="panel-heading"><h2>{{t .Lang "mailbox_templates"}}</h2><small>{{t .Lang "template_settings_hint"}}</small></header>
+  <div class="panel-body forms">
+   {{range .MailboxTemplates}}
+   <form method="post" action="/action" class="form-grid">
+    <input type="hidden" name="csrf" value="{{$.CSRF}}">
+    <input type="hidden" name="operation" value="mailbox-template-save">
+    <input type="hidden" name="mailbox_template" value="{{.ID}}">
+    <label class="field">{{t $.Lang "template_name"}}<input name="template_name" value="{{.Name}}" maxlength="80" required></label>
+    <label class="field">{{t $.Lang "quota_mib"}}<input type="number" name="quota" value="{{.Quota}}" min="0" max="1073741824" required></label>
+    <label class="field">{{t $.Lang "status"}}
+     <select name="active">
+      <option value="1" {{if eq .Active 1}}selected{{end}}>{{t $.Lang "active"}}</option>
+      <option value="0" {{if eq .Active 0}}selected{{end}}>{{t $.Lang "inactive"}}</option>
+     </select>
+    </label>
+    <button type="submit" class="primary">{{t $.Lang "save"}}</button>
+   </form>
+   {{end}}
+  </div>
+ </section>
+ {{end}}
  {{if .Forms}}
  <div id="forms" class="forms">
  {{range .Forms}}
@@ -87,6 +110,17 @@
   <form method="post" action="/action" class="panel-body" {{if or (eq .Action "dns-preview") (eq .Action "smtp-check")}}hx-post="/action" hx-target="#content"{{end}}>
    <input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="operation" value="{{.Action}}">
    <fieldset {{if and .Mutates (not $.ReadWrite)}}disabled{{end}} class="form-grid">
+   {{if and (eq .Action "mailbox-add") $.MailboxTemplates}}
+   <label class="field">{{t $.Lang "mailbox_template"}}
+    <select name="mailbox_template" data-mailbox-template aria-describedby="mailbox-template-hint">
+     <option value="" data-quota="" data-active="1">{{t $.Lang "no_template"}}</option>
+     {{range $.MailboxTemplates}}
+     <option value="{{.ID}}" data-quota="{{.Quota}}" data-active="{{.Active}}" {{if eq .ID $.SelectedTemplate}}selected{{end}}>{{.Name}}</option>
+     {{end}}
+    </select>
+    <small id="mailbox-template-hint">{{t $.Lang "template_hint"}}</small>
+   </label>
+   {{end}}
    {{range .Fields}}
     {{if eq .Type "hidden"}}<input type="hidden" name="{{.Name}}" value="{{.Value}}">
     {{else if eq .Type "checkbox"}}<label class="check-field"><input type="checkbox" name="{{.Name}}"> {{t $.Lang .Label}}</label>

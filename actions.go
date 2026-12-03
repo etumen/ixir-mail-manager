@@ -68,6 +68,7 @@ func (a *app) action(w http.ResponseWriter, r *http.Request) {
 		if errors.As(err, &fieldErr) && (operation == "mailbox-add" || operation == "mailbox-edit" || operation == "app-password") {
 			// Restore non-secret input only; require password re-entry.
 			p.Path, p.Target = path, ""
+			p.SelectedTemplate = values.Get("mailbox_template")
 			q := url.Values{}
 			if operation == "mailbox-edit" {
 				q.Set("edit", values.Get("address"))
@@ -103,7 +104,7 @@ func (a *app) action(w http.ResponseWriter, r *http.Request) {
 
 func actionTarget(operation string) (string, bool) {
 	switch operation {
-	case "settings":
+	case "settings", "mailbox-template-save":
 		return "/settings", false
 	case "domain-add", "domain-edit", "dkim-add", "dns-apply":
 		return "/domains", true
@@ -124,6 +125,31 @@ func (a *app) performAction(ctx context.Context, op string, v url.Values, c sett
 	session := ctx.Value(sessionKey{}).(session)
 	domain := hostName(v.Get("domain"))
 	switch op {
+	case "mailbox-template-save":
+		id := v.Get("mailbox_template")
+		switch id {
+		case "template_staff", "template_support", "template_application":
+		default:
+			return errInvalid
+		}
+		name := strings.TrimSpace(v.Get("template_name"))
+		if len(name) == 0 || len(name) > 80 || strings.ContainsAny(name, "\r\n") {
+			return errInvalid
+		}
+		if name == tr(c.Lang, id) {
+			name = ""
+		}
+		quota, err := integer(v.Get("quota"), 0, maxMailboxQuota)
+		if err != nil {
+			return fieldValidationError("invalid_mail_quota")
+		}
+		active, err := integer(v.Get("active"), 0, 1)
+		if err != nil {
+			return fieldValidationError("invalid_mail_status")
+		}
+		return a.audited(ctx, op, id, func() error {
+			return a.store.saveMailboxTemplate(ctx, mailboxTemplate{ID: id, Name: name, Quota: quota, Active: active})
+		})
 	case "settings":
 		var err error
 		c.MailURL, err = mailEndpoint(strings.TrimSpace(v.Get("mail_url")))
@@ -274,7 +300,7 @@ func (a *app) performAction(ctx context.Context, op string, v url.Values, c sett
 		}
 		attr := row{"active": active, "name": name}
 		if v.Get("quota") != "" {
-			quota, err := integer(v.Get("quota"), 0, 1<<30)
+			quota, err := integer(v.Get("quota"), 0, maxMailboxQuota)
 			if err != nil {
 				return fieldValidationError("invalid_mail_quota")
 			}

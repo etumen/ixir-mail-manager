@@ -25,6 +25,8 @@ var assets embed.FS
 
 type page struct {
 	Title, Section, Lang, Theme, CSRF, User, Message, Filter, Domain, DNSZone, PlanID, Target, Path string
+	MailboxTemplates                                                                                []mailboxTemplate
+	SelectedTemplate                                                                                string
 	Config                                                                                          settings
 	ReadWrite, Error                                                                                bool
 	Stats                                                                                           []stat

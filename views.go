@@ -29,6 +29,13 @@ func activeField(value string) field {
 }
 
 func (a *app) populate(ctx context.Context, p *page, c settings, q url.Values) {
+	if p.Section == "settings" || p.Section == "accounts" {
+		templates, err := a.store.mailboxTemplates(ctx, p.Lang)
+		if err != nil && !p.Error {
+			p.Error, p.Message = true, "templates_unavailable"
+		}
+		p.MailboxTemplates = templates
+	}
 	switch p.Section {
 	case "overview":
 		a.overview(ctx, p, c, q)
