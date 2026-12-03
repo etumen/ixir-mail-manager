@@ -216,7 +216,7 @@ func TestManagementWorkflow(t *testing.T) {
 	for _, invalid := range []struct{ field, value, message string }{
 		{"address", "invalid", "Invalid email address"},
 		{"name", "", "Name must contain"},
-		{"quota", "-1", "Kota (MiB)"},
+		{"quota", "-1", "Quota (MiB)"},
 		{"active", "3", "Invalid status"},
 		{"password", "1234567", "Password must contain at least 8 characters"},
 	} {
