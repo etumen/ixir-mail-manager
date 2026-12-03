@@ -62,6 +62,7 @@ func openStore(path string, key []byte) (*store, error) {
 	}
 	db.SetMaxOpenConns(1)
 	_, err = db.Exec(`
+ CREATE TABLE IF NOT EXISTS admin_credential (id INTEGER PRIMARY KEY CHECK(id=1), bootstrap_tag BLOB NOT NULL, salt BLOB NOT NULL, digest BLOB NOT NULL);
  CREATE TABLE IF NOT EXISTS configuration (id INTEGER PRIMARY KEY CHECK(id=1), data BLOB NOT NULL);
  CREATE TABLE IF NOT EXISTS sessions (hash BLOB PRIMARY KEY, csrf TEXT NOT NULL, expires INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS dns_plans (id TEXT PRIMARY KEY, owner BLOB NOT NULL, data BLOB NOT NULL, expires INTEGER NOT NULL);

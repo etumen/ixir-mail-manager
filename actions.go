@@ -64,6 +64,30 @@ func (a *app) action(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		p.Error, p.Message = true, friendly(err)
+		var fieldErr fieldValidationError
+		if errors.As(err, &fieldErr) && (operation == "mailbox-add" || operation == "mailbox-edit" || operation == "app-password") {
+			// Restore non-secret input only; require password re-entry.
+			p.Path, p.Target = path, ""
+			q := url.Values{}
+			if operation == "mailbox-edit" {
+				q.Set("edit", values.Get("address"))
+			}
+			a.populate(ctx, &p, c, q)
+			for i := range p.Forms {
+				if p.Forms[i].Action != operation {
+					continue
+				}
+				for j := range p.Forms[i].Fields {
+					f := &p.Forms[i].Fields[j]
+					switch f.Name {
+					case "address", "name", "quota", "active":
+						if f.Type != "fixed" {
+							f.Value = values.Get(f.Name)
+						}
+					}
+				}
+			}
+		}
 		if r.Header.Get("HX-Request") != "true" {
 			p.HTTPStatus = http.StatusUnprocessableEntity
 		}
@@ -210,8 +234,11 @@ func (a *app) performAction(ctx context.Context, op string, v url.Values, c sett
 			}
 			return err
 		}
-		if !valid || len(password) > 1024 {
-			return errInvalid
+		if !valid {
+			return fieldValidationError("invalid_address")
+		}
+		if len(password) > 1024 {
+			return fieldValidationError("invalid_mail_password")
 		}
 		if op == "smtp-send" {
 			recipient, ok := emailAddress(v.Get("recipient"))
@@ -228,11 +255,11 @@ func (a *app) performAction(ctx context.Context, op string, v url.Values, c sett
 		}
 		name := strings.TrimSpace(v.Get("name"))
 		if len(name) < 1 || len(name) > 160 {
-			return errInvalid
+			return fieldValidationError("invalid_mail_name")
 		}
 		if op == "app-password" {
-			if len(password) < 12 {
-				return errInvalid
+			if !validAdminPassword(password) {
+				return fieldValidationError("invalid_mail_password")
 			}
 			attr := row{"username": address, "app_name": name, "app_passwd": password, "app_passwd2": password, "protocols": []string{"smtp_access"}, "active": 1}
 			return a.mailWrite(ctx, c, op, address, "add/app-passwd", attr)
@@ -243,19 +270,19 @@ func (a *app) performAction(ctx context.Context, op string, v url.Values, c sett
 		}
 		active, err := integer(v.Get("active"), 0, limit)
 		if err != nil {
-			return err
+			return fieldValidationError("invalid_mail_status")
 		}
 		attr := row{"active": active, "name": name}
 		if v.Get("quota") != "" {
 			quota, err := integer(v.Get("quota"), 0, 1<<30)
 			if err != nil {
-				return err
+				return fieldValidationError("invalid_mail_quota")
 			}
 			attr["quota"] = quota
 		}
 		if password != "" || op == "mailbox-add" {
-			if len(password) < 12 {
-				return errInvalid
+			if !validAdminPassword(password) {
+				return fieldValidationError("invalid_mail_password")
 			}
 			attr["password"] = password
 			attr["password2"] = password
@@ -263,7 +290,7 @@ func (a *app) performAction(ctx context.Context, op string, v url.Values, c sett
 		if op == "mailbox-add" {
 			local, domain, _ := strings.Cut(address, "@")
 			if strings.Contains(local, "@") {
-				return errInvalid
+				return fieldValidationError("invalid_address")
 			}
 			attr["domain"], attr["local_part"] = hostName(domain), local
 			return a.mailWrite(ctx, c, op, address, "add/mailbox", attr)

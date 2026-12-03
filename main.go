@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const version = "v0.9.1"
+const version = "v0.9.3"
 
 func main() {
 	if err := run(); err != nil {
@@ -55,8 +55,8 @@ func run() error {
 		}
 	}
 	password, err := readSecret("IXIR_ADMIN_PASSWORD")
-	if err != nil || len(password) < 16 || len(password) > 1024 {
-		return errors.New("IXIR_ADMIN_PASSWORD must contain 16–1024 bytes")
+	if err != nil || !validAdminPassword(password) {
+		return errors.New("IXIR_ADMIN_PASSWORD must contain at least 8 characters and at most 1024 bytes")
 	}
 	encodedKey, err := readSecret("IXIR_ENCRYPTION_KEY")
 	if err != nil {
@@ -72,6 +72,9 @@ func run() error {
 	}
 	defer store.db.Close()
 	app := newApp(store, env("IXIR_ADMIN_USER", "admin"), password, secure, os.Getenv("IXIR_ALLOW_WRITES") == "1")
+	if err := app.initAdminCredential(context.Background(), password, key); err != nil {
+		return err
+	}
 	server := &http.Server{
 		Addr: listen, Handler: app.routes(), ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout: 15 * time.Second, WriteTimeout: 50 * time.Second, IdleTimeout: 60 * time.Second,
