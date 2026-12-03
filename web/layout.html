@@ -49,7 +49,7 @@
  <main class="login-panel panel">
   <div class="brand"><span class="brand-mark" aria-hidden="true">✦</span><span><strong>Ixir</strong><small>Mail Manager</small></span></div>
   <h1>{{t .Lang "signin"}}</h1>
-  {{if .Message}}<p role="alert" class="notice danger">{{t .Lang .Message}}</p>{{end}}
+  {{if .Message}}<p role="{{if .Error}}alert{{else}}status{{end}}" class="notice {{if .Error}}danger{{end}}">{{t .Lang .Message}}</p>{{end}}
   <form method="post" action="/login" class="space-y-4">
    <label class="field">{{t .Lang "username"}}<input name="username" autocomplete="username" required autofocus></label>
    <label class="field">{{t .Lang "password"}}<input type="password" name="password" autocomplete="current-password" required></label>

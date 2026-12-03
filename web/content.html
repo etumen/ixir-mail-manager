@@ -64,6 +64,20 @@
   {{end}}
  </section>
  {{end}}
+ {{if eq .Section "settings"}}
+ <section class="panel">
+  <header class="panel-heading"><h2>{{t .Lang "change_admin_password"}}</h2></header>
+  <form method="post" action="/settings/password" class="panel-body">
+   <input type="hidden" name="csrf" value="{{.CSRF}}">
+   <fieldset class="form-grid">
+    <label class="field">{{t .Lang "current_admin_password"}}<input type="password" name="current_password" autocomplete="current-password" maxlength="1024" required></label>
+    <label class="field">{{t .Lang "new_admin_password"}}<input type="password" name="new_password" autocomplete="new-password" minlength="8" maxlength="1024" required></label>
+    <label class="field">{{t .Lang "confirm_admin_password"}}<input type="password" name="confirm_password" autocomplete="new-password" minlength="8" maxlength="1024" required></label>
+    <div class="form-actions"><button type="submit" class="primary">{{t .Lang "change_admin_password"}}</button><small>{{t .Lang "password_change_hint"}}</small></div>
+   </fieldset>
+  </form>
+ </section>
+ {{end}}
  {{if .Forms}}
  <div id="forms" class="forms">
  {{range .Forms}}

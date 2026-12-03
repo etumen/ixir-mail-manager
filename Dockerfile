@@ -12,7 +12,7 @@ RUN GOOS="$TARGETOS" GOARCH="$TARGETARCH" go build -trimpath -buildvcs=false -ld
 
 FROM scratch
 LABEL org.opencontainers.image.source="https://github.com/etumen/ixir-mail-manager" \
-      org.opencontainers.image.licenses="AGPL-3.0-only" org.opencontainers.image.version="v0.9.1"
+      org.opencontainers.image.licenses="AGPL-3.0-only" org.opencontainers.image.version="v0.9.2"
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=build /out/ixir-mail-manager /ixir-mail-manager
 COPY --from=build --chown=65532:65532 /out/data /data

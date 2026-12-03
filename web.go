@@ -93,6 +93,7 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("GET /login", a.login)
 	mux.HandleFunc("POST /login", a.login)
 	mux.HandleFunc("POST /logout", a.auth(a.logout))
+	mux.HandleFunc("POST /settings/password", a.auth(a.changeAdminPassword))
 	for _, path := range []string{"/", "/domains", "/accounts", "/smtp", "/monitor", "/settings"} {
 		// Exact root matching keeps unknown paths as 404.
 		pattern := path
@@ -198,6 +199,9 @@ func (a *app) login(w http.ResponseWriter, r *http.Request) {
 	}
 	p := page{Lang: lang, Theme: c.Theme, Title: "signin"}
 	if r.Method == http.MethodGet {
+		if r.URL.Query().Get("result") == "password_changed" {
+			p.Message = "password_changed"
+		}
 		a.render(w, r, p, "login")
 		return
 	}
@@ -206,23 +210,15 @@ func (a *app) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ip, _, _ := net.SplitHostPort(r.RemoteAddr)
-	// Bound resource use even when client addresses rotate or the app sits behind a proxy.
 	a.authMu.Lock()
+	defer a.authMu.Unlock()
 	now := time.Now()
-	if now.Sub(a.authWindow) >= time.Minute {
-		a.authWindow = now
-		a.authCount = 0
-		a.authFailures = 0
-		clear(a.attempts)
-	}
-	if a.authCount >= 60 || a.authFailures >= 20 || a.attempts[ip] >= 5 {
-		a.authMu.Unlock()
+	if !a.allowAuthAttempt(ip, now) {
 		w.Header().Set("Retry-After", "60")
 		p.Message, p.Error, p.HTTPStatus = "rate", true, http.StatusTooManyRequests
 		a.render(w, r, p, "login")
 		return
 	}
-	a.authCount++
 	password := r.PostForm.Get("password")
 	var matched bool
 	if len(password) <= 1024 {
@@ -230,15 +226,12 @@ func (a *app) login(w http.ResponseWriter, r *http.Request) {
 		matched = hmac.Equal(digest, a.password) && r.PostForm.Get("username") == a.user
 	}
 	if !matched {
-		a.attempts[ip]++
-		a.authFailures++
-		a.authMu.Unlock()
+		a.recordAuthFailure(ip)
 		p.Message, p.Error, p.HTTPStatus = "bad_login", true, http.StatusUnauthorized
 		a.render(w, r, p, "login")
 		return
 	}
 	delete(a.attempts, ip)
-	a.authMu.Unlock()
 	a.store.cleanup(r.Context())
 	if prior, err := r.Cookie("ixir_session"); err == nil {
 		a.store.db.ExecContext(r.Context(), "DELETE FROM sessions WHERE hash=?", a.sessionHash(prior.Value))

@@ -4,7 +4,9 @@ A standalone Mailcow and Cloudflare management console with Turkish and English 
 
 [English installation](docs/install.en.md) · [Türkçe kurulum](docs/kurulum.tr.md) · [Third-party software](THIRD_PARTY.md)
 
-## v0.9.1
+## v0.9.2
+
+- Administrator passwords accept at least eight characters and can be changed in Settings, with current-password verification and session revocation.
 
 - Mailcow host CPU, RAM, mail storage and container status. Domain, mailbox and queue totals, DNS lookups and verified SMTP TLS checks.
 - Create and edit Mailcow domains, mailboxes and forwarding aliases. Change mailbox quota, credentials and access state.
