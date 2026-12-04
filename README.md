@@ -4,7 +4,9 @@ A standalone Mailcow and Cloudflare management console with Turkish and English 
 
 [English installation](docs/install.en.md) · [Türkçe kurulum](docs/kurulum.tr.md) · [Third-party software](THIRD_PARTY.md)
 
-## v0.9.3
+## v0.10.0
+
+- Editable mailbox templates in Settings. Selecting a template fills the quota and status for a new mailbox.
 
 - Mailbox and SMTP application passwords accept eight or more characters, subject to the Mailcow password policy. Validation errors identify the field and retain non-secret form values.
 

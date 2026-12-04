@@ -67,6 +67,15 @@ func openStore(path string, key []byte) (*store, error) {
  CREATE TABLE IF NOT EXISTS sessions (hash BLOB PRIMARY KEY, csrf TEXT NOT NULL, expires INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS dns_plans (id TEXT PRIMARY KEY, owner BLOB NOT NULL, data BLOB NOT NULL, expires INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, time TEXT NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, target TEXT NOT NULL, status TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS mailbox_templates (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL DEFAULT '',
+  quota INTEGER NOT NULL CHECK(quota >= 0),
+  active INTEGER NOT NULL CHECK(active IN (0,1))
+ );
+ INSERT INTO mailbox_templates(id,quota,active) VALUES
+  ('template_staff',5120,1), ('template_support',10240,1), ('template_application',256,1)
+ ON CONFLICT(id) DO NOTHING;
  `)
 	if err != nil {
 		db.Close()
