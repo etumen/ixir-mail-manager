@@ -14,7 +14,7 @@ Yönetici çerezi varsayılan olarak Secure, HttpOnly ve SameSite Strict özelli
 
 ## Docker
 
-`docker buildx build --platform linux/amd64 --load -t ixir-mail-manager:v0.9.3 .` komutuyla derleyin. ARM sunucusu için `linux/arm64` seçin. UID 65532'nin yazabildiği bir dizini `/data` konumuna bağlayın. Yönetici parolası ve şifreleme anahtarını aynı UID'nin okuyabileceği salt okunur dosyalar olarak bağlayın. Konteyner içindeki yolları `IXIR_ADMIN_PASSWORD_FILE` ve `IXIR_ENCRYPTION_KEY_FILE` ile tanımlayın. Uygulama portunu örneğin `-p 127.0.0.1:8080:8080` ile loopback'e açın. HTTPS'i ters proxy'de sonlandırın. Çalışma imajı binary ve CA sertifikalarını içerir.
+`docker buildx build --platform linux/amd64 --load -t ixir-mail-manager:v0.10.0 .` komutuyla derleyin. ARM sunucusu için `linux/arm64` seçin. UID 65532'nin yazabildiği bir dizini `/data` konumuna bağlayın. Yönetici parolası ve şifreleme anahtarını aynı UID'nin okuyabileceği salt okunur dosyalar olarak bağlayın. Konteyner içindeki yolları `IXIR_ADMIN_PASSWORD_FILE` ve `IXIR_ENCRYPTION_KEY_FILE` ile tanımlayın. Uygulama portunu örneğin `-p 127.0.0.1:8080:8080` ile loopback'e açın. HTTPS'i ters proxy'de sonlandırın. Çalışma imajı binary ve CA sertifikalarını içerir.
 
 ## İlk kullanım
 
